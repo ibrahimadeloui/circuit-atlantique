@@ -390,6 +390,7 @@ tr.me td { color: var(--warm); }
   background: radial-gradient(ellipse at center, transparent 58%, rgba(12, 4, 16, 0.38) 100%);
   z-index: 3;
 }
+.streaks {
   position: absolute;
   inset: 0;
   pointer-events: none;
