@@ -99,6 +99,8 @@ export async function createWorld(canvas: HTMLCanvasElement, race: Race): Promis
   buildTyreWalls(scene, track)
   buildGantry(scene, track)
   buildProps(scene, track, surfaces)
+  buildHorizon(scene, track)
+  buildLightPoles(scene, track)
   buildRails(scene, track)
 
   const cars = await loadRaceCars()
@@ -722,7 +724,7 @@ function buildDust(scene: THREE.Scene): { points: THREE.Points; life: number[]; 
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
   const points = new THREE.Points(
     geo,
-    new THREE.PointsMaterial({ color: 0xf3f0ea, size: 1.8, transparent: true, opacity: 0.72, depthWrite: false, sizeAttenuation: true }),
+    new THREE.PointsMaterial({ color: 0xf4f1ea, size: 2.8, transparent: true, opacity: 0.88, depthWrite: false, sizeAttenuation: true }),
   )
   scene.add(points)
   return { points, life: Array.from({ length: count }, () => 0), vel: Array.from({ length: count * 3 }, () => 0) }
@@ -738,12 +740,12 @@ function updateDust(race: Race, dust: { points: THREE.Points; life: number[]; ve
       attr.setY(i, attr.getY(i) + dust.vel[i * 3 + 1]! * dt)
       attr.setZ(i, attr.getZ(i) + dust.vel[i * 3 + 2]! * dt)
       dust.vel[i * 3 + 1]! -= dt * 0.4
-    } else if ((player.drifting || player.slipAngle > 0.1) && player.speed > 6) {
+    } else if (((player.drifting || player.slipAngle > 0.08) && player.speed > 6) || (Math.abs(player.steer) > 0.45 && player.speed > 8)) {
       const fx = Math.cos(player.heading)
       const fz = Math.sin(player.heading)
       const rx = Math.sin(player.heading)
       if (quality === 'bas' && i > 12) continue
-      attr.setXYZ(i, player.x - fx * 1.5 + rx * (i % 2 ? 1.05 : -1.05), player.roadY + 0.85, player.z - fz * 1.5)
+      attr.setXYZ(i, player.x - fx * 1.5 + rx * (i % 2 ? 0.85 : -0.85), player.roadY + 0.35, player.z - fz * 1.5)
       dust.vel[i * 3] = -fx * 0.6 + (Math.random() - 0.5) * 2.2
       dust.vel[i * 3 + 1] = 2.2 + Math.random() * 1.8
       dust.vel[i * 3 + 2] = -fz * 1.4 + (Math.random() - 0.5) * 1.4
@@ -787,8 +789,86 @@ function updateCars(race: Race, cars: CarVisual[]): void {
       wheel.rotation.y = view.steers.includes(wheel) ? -car.steer * 0.42 : 0
       wheel.rotation.x = spin
     }
-    view.tail.emissiveIntensity = car.brake > 0.12 ? 3 : 0.4
+    view.tail.emissiveIntensity = car.brake > 0.12 ? 4.2 : 0.55
+    view.flame.visible = car.nitro
+    view.flame.scale.set(1, car.nitro ? 0.7 + Math.random() * 0.6 : 1, 1)
   }
+}
+
+function buildHorizon(scene: THREE.Scene, track: Track): void {
+  const { minX, maxX, minZ, maxZ } = track.bounds
+  const cx = (minX + maxX) / 2
+  const cz = (minZ + maxZ) / 2
+  const hill = new THREE.ConeGeometry(46, 32, 6)
+  const mat = new THREE.MeshStandardMaterial({ color: 0x7a4e68, roughness: 1 })
+  const far = new THREE.MeshStandardMaterial({ color: 0x5a3a58, roughness: 1 })
+  const mesh = new THREE.InstancedMesh(hill, mat, 16)
+  const ridge = new THREE.InstancedMesh(hill, far, 10)
+  const dummy = new THREE.Object3D()
+  for (let i = 0; i < 16; i += 1) {
+    const angle = (i / 16) * Math.PI * 2
+    dummy.position.set(cx + Math.cos(angle) * 380, -4, cz + Math.sin(angle) * 380)
+    dummy.scale.set(1.1 + (i % 3) * 0.35, 0.55 + (i % 4) * 0.22, 1.1)
+    dummy.rotation.y = angle
+    dummy.updateMatrix()
+    mesh.setMatrixAt(i, dummy.matrix)
+  }
+  for (let i = 0; i < 10; i += 1) {
+    const angle = (i / 10) * Math.PI * 2 + 0.3
+    dummy.position.set(cx + Math.cos(angle) * 560, -8, cz + Math.sin(angle) * 560)
+    dummy.scale.set(1.8, 0.9, 1.8)
+    dummy.updateMatrix()
+    ridge.setMatrixAt(i, dummy.matrix)
+  }
+  scene.add(mesh, ridge)
+
+  const start = sampleAlong(track, 6)
+  const pit = new THREE.Group()
+  pit.position.set(start.x + start.rx * (track.wall + 11), start.y, start.z + start.rz * (track.wall + 11))
+  pit.rotation.y = -Math.atan2(start.tz, start.tx)
+  const shed = new THREE.Mesh(
+    new THREE.BoxGeometry(22, 4.2, 8),
+    new THREE.MeshStandardMaterial({ color: 0xd7c2b0, roughness: 0.82 }),
+  )
+  shed.position.set(0, 2.1, 2)
+  shed.castShadow = true
+  pit.add(shed)
+  const bay = new THREE.Mesh(
+    new THREE.BoxGeometry(16, 2.2, 0.2),
+    new THREE.MeshStandardMaterial({ color: 0x1b1e24, roughness: 0.5, metalness: 0.2 }),
+  )
+  bay.position.set(0, 1.3, -1.9)
+  pit.add(bay)
+  scene.add(pit)
+}
+
+function buildLightPoles(scene: THREE.Scene, track: Track): void {
+  const poleGeo = new THREE.CylinderGeometry(0.08, 0.1, 6.2, 6)
+  poleGeo.translate(0, 3.1, 0)
+  const lampGeo = new THREE.SphereGeometry(0.22, 8, 6)
+  lampGeo.translate(0, 6.2, 0)
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x2a3038, roughness: 0.45, metalness: 0.6 })
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe1b0, toneMapped: false })
+  const poles: THREE.Matrix4[] = []
+  const dummy = new THREE.Object3D()
+  for (let dist = 20; dist < track.length; dist += 28) {
+    const s = sampleAlong(track, dist)
+    for (const side of [1, -1]) {
+      const point = roadPoint(s, side * (track.wall + 1.6), 0)
+      dummy.position.set(point.x, point.y, point.z)
+      dummy.rotation.set(0, 0, 0)
+      dummy.scale.set(1, 1, 1)
+      dummy.updateMatrix()
+      poles.push(dummy.matrix.clone())
+    }
+  }
+  const polesMesh = new THREE.InstancedMesh(poleGeo, poleMat, poles.length)
+  const lampsMesh = new THREE.InstancedMesh(lampGeo, lampMat, poles.length)
+  poles.forEach((matrix, i) => {
+    polesMesh.setMatrixAt(i, matrix)
+    lampsMesh.setMatrixAt(i, matrix)
+  })
+  scene.add(polesMesh, lampsMesh)
 }
 
 function dampAngle(current: number, target: number, lambda: number, dt: number): number {

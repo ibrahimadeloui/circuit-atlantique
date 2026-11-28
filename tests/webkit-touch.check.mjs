@@ -50,7 +50,7 @@ function startServer() {
 
 async function ready(page) {
   if (!LIVE) {
-    await page.waitForFunction(() => window.__game && window.__game.build === 'touch-v11', null, { timeout: 90000 })
+    await page.waitForFunction(() => window.__game && window.__game.build === 'touch-v12', null, { timeout: 90000 })
     return
   }
   for (let attempt = 0; attempt < 8; attempt += 1) {
@@ -59,7 +59,7 @@ async function ready(page) {
     while (Date.now() - start < 20000) {
       try {
         const build = await page.evaluate(() => window.__game && window.__game.build)
-        stable = build === 'touch-v11' ? stable + 1 : 0
+        stable = build === 'touch-v12' ? stable + 1 : 0
         if (stable >= 3) return
       } catch {
         stable = 0
@@ -155,17 +155,35 @@ async function drive(page, label, landscape, side) {
   await page.addInitScript(() => localStorage.setItem('circuit-atlantique-quality', 'bas'))
   await page.goto(URL, { waitUntil: 'domcontentloaded' })
   await ready(page)
+  if (SHOTS && landscape && side === 'left') {
+    await page.screenshot({ path: '/opt/cursor/artifacts/title_landscape.png' })
+  }
   await page.evaluate(() => window.__game.skipToRace())
   await page.locator('[data-ctl="throttle"]').waitFor({ state: 'visible', timeout: 10000 })
+  if (SHOTS && landscape && side === 'left') {
+    await page.screenshot({ path: '/opt/cursor/artifacts/layout_landscape.png' })
+  }
   const steerBox = await page.locator(side === 'left' ? '[data-ctl="left"]' : '[data-ctl="right"]').boundingBox()
   const gas = await page.locator('[data-ctl="throttle"]').boundingBox()
   assert(gas && steerBox, `${label}: boutons invisibles`)
+  const view = page.viewportSize()
+  if (view) {
+    assert(steerBox.y + steerBox.height > view.height - 30, `${label}: la flèche n'est pas en bas`)
+    if (side === 'left') {
+      const right = await page.locator('[data-ctl="right"]').boundingBox()
+      assert(right && steerBox.x + steerBox.width <= right.x + 6, `${label}: flèches non côte à côte`)
+      assert(right && Math.abs(steerBox.y - right.y) < 12, `${label}: flèches non alignées`)
+    }
+  }
   const gx = gas.x + gas.width / 2
   const gy = gas.y + gas.height / 2
   const sx = steerBox.x + steerBox.width / 2
   const sy = steerBox.y + steerBox.height / 2
   await dispatchTouches(page, 'touchstart', [touchPoint(1, gx, gy)])
   await page.waitForFunction(() => window.__game.speed > 4, null, { timeout: 15000 })
+  if (SHOTS && landscape && side === 'left') {
+    await page.screenshot({ path: '/opt/cursor/artifacts/speed_landscape.png' })
+  }
   const origin = await sample(page)
   await dispatchTouches(page, 'touchstart', [touchPoint(1, gx, gy), touchPoint(2, sx, sy)])
   await page.waitForFunction((t0) => window.__game.clock - t0 >= 1, origin.clock, { timeout: 20000 })
@@ -175,6 +193,11 @@ async function drive(page, label, landscape, side) {
   const end = await sample(page)
   await dispatchTouches(page, 'touchend', [touchPoint(1, gx, gy), touchPoint(2, sx, sy)])
   assertTurn(label, side, origin, end)
+  if (SHOTS && landscape && side === 'right' && !LIVE) {
+    await page.evaluate(() => window.__gp && window.__gp.fastForward(220))
+    await page.waitForTimeout(500)
+    await page.screenshot({ path: '/opt/cursor/artifacts/results_landscape.png' })
+  }
 }
 
 async function driveKeys(page, side) {

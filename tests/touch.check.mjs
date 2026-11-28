@@ -61,6 +61,8 @@ async function exercise(page, label) {
       return { x: r.x, y: r.y, w: r.width, h: r.height }
     }
     const hit = (a, b) => Boolean(a && b && a.x < b.x + b.w - 2 && a.x + a.w > b.x + 2 && a.y < b.y + b.h - 2 && a.y + a.h > b.y + 2)
+    const left = read('[data-ctl="left"]')
+    const right = read('[data-ctl="right"]')
     const joy = read('[data-joystick]')
     const gas = read('[data-ctl="throttle"]')
     const brake = read('[data-ctl="brake"]')
@@ -70,6 +72,8 @@ async function exercise(page, label) {
     const standings = read('.standings')
     return {
       joy,
+      left,
+      right,
       gas,
       brake,
       nitro,
@@ -78,6 +82,17 @@ async function exercise(page, label) {
     }
   })
   assert(layout.joy, `${label}: joystick invisible`)
+  assert(layout.left && layout.right, `${label}: flèches manquantes`)
+  assert(layout.left.x + layout.left.w <= layout.right.x + 6, `${label}: les flèches ne sont pas côte à côte`)
+  assert(Math.abs(layout.left.y - layout.right.y) < 10, `${label}: les flèches ne sont pas alignées`)
+  const viewH = page.viewportSize()?.height ?? 800
+  const viewW = page.viewportSize()?.width ?? 400
+  assert(layout.left.y + layout.left.h > viewH - 28, `${label}: la gauche n'est pas en bas`)
+  assert(layout.right.y + layout.right.h > viewH - 28, `${label}: la droite n'est pas en bas`)
+  assert(layout.gas.x > viewW * 0.55, `${label}: Gaz n'est pas à droite`)
+  assert(layout.gas.y + layout.gas.h > viewH - 28, `${label}: Gaz n'est pas en bas`)
+  assert(layout.brake.y + layout.brake.h > viewH - 28, `${label}: Frein n'est pas en bas`)
+  assert(layout.nitro.y + layout.nitro.h > viewH - 28, `${label}: Nitro n'est pas en bas`)
   assert(layout.gas && layout.brake && layout.nitro && layout.hand, `${label}: pédales manquantes`)
   assert(layout.gas.w >= 68 && layout.gas.w <= 92 && layout.gas.h >= 68 && layout.gas.h <= 92, `${label}: Gaz n'est pas un gros bouton (${layout.gas.w}×${layout.gas.h})`)
   assert(!layout.overlaps.some(Boolean), `${label}: les contrôles recouvrent le HUD ou se chevauchent`)

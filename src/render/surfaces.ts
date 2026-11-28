@@ -9,7 +9,7 @@ export type SurfaceSet = {
 
 export async function loadSurfaces(): Promise<SurfaceSet> {
   const [asphalt, grass, sand, concrete] = await Promise.all([
-    loadPbr('asphalt', 1, 1, 0x14181e),
+    loadPbr('asphalt', 1, 1, 0x222833),
     loadPbr('grass', 18, 18, 0xffffff),
     loadPbr('sand', 1, 1, 0xffe6c2),
     loadPbr('concrete', 1, 1, 0xe6ddd2),
@@ -37,7 +37,7 @@ async function loadPbr(name: string, repeatX: number, repeatY: number, color: nu
   for (const tex of [map, normalMap, roughnessMap]) {
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping
     tex.repeat.set(repeatX, repeatY)
-    tex.anisotropy = 8
+    tex.anisotropy = 16
   }
   return new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap, color, roughness: 1, metalness: 0 })
 }

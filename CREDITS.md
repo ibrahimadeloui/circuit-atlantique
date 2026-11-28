@@ -24,9 +24,9 @@ Poly Haven, CC0 :
 
 https://polyhaven.com/license
 
-## Sol
+## Sol et décor
 
-Asphalte, herbe, sable et béton : textures Poly Haven 1K déjà dans `public/assets/textures/` (CC0). Le téléchargement ambientCG Asphalt026 a répondu 404 ; la chaussée reste l’asphalte Poly Haven assombri.
+Asphalte, herbe, sable et béton : textures Poly Haven 1K dans `public/assets/textures/` (CC0), filtrées en anisotrope. Collines, poteaux, stands, palmiers et fumée sont procéduraux. https://polyhaven.com/license
 
 ## Police
 

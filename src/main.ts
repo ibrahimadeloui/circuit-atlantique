@@ -302,7 +302,7 @@ function step(now: number): void {
   adaptQuality(dt)
 }
 
-const BUILD = 'touch-v11'
+const BUILD = 'touch-v12'
 
 function publishGameState(): void {
   const player = race.cars[0]!

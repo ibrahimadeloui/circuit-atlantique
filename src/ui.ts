@@ -64,6 +64,7 @@ export type Ui = {
 
 export function mountUi(root: HTMLElement, handlers: UiHandlers): Ui {
   root.innerHTML = `
+    <div class="vignette"></div>
     <div class="streaks" data-streaks></div>
     <div class="hud" data-hud>
       <div class="panel standings">
@@ -175,10 +176,10 @@ export function mountUi(root: HTMLElement, handlers: UiHandlers): Ui {
       <div class="touch-side">
         <div class="touch-util">
           <button type="button" data-ctl="handbrake" aria-label="Frein à main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 14 V7 M8 7 h6 a4 4 0 0 1 0 8 H8" /></svg></button>
-          <button type="button" data-ctl="nitro" aria-label="Nitro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 L6 13 h6 l-1 8 8-12 h-6 z" /></svg></button>
           <button type="button" data-ctl="camera" aria-label="Caméra"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><path d="M4 9 h3 l2-2 h6 l2 2 h3 v9 H4 z" /></svg></button>
         </div>
         <div class="touch-pad">
+          <button type="button" data-ctl="nitro" aria-label="Nitro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 L6 13 h6 l-1 8 8-12 h-6 z" /></svg></button>
           <button type="button" class="brake" data-ctl="brake" aria-label="Freiner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6 h10 v12 H7 z" /></svg></button>
           <button type="button" class="gas" data-ctl="throttle" aria-label="Accélérer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 L20 18 H4 z" /></svg></button>
         </div>
@@ -278,6 +279,7 @@ export function mountUi(root: HTMLElement, handlers: UiHandlers): Ui {
       const touch = root.querySelector<HTMLElement>('[data-touch]')!
       const coarse = window.matchMedia('(pointer: coarse), (hover: none)').matches || navigator.maxTouchPoints > 0 || window.innerWidth < 1100
       touch.hidden = !(coarse && (model.phase === 'racing' || model.phase === 'countdown'))
+      q('[data-rotate]').classList.toggle('on', coarse && window.innerHeight > window.innerWidth + 80)
 
       if (model.phase === 'menu') {
         q('[data-record]').textContent = model.record === null ? 'Aucun meilleur tour enregistré.' : `Meilleur tour : ${formatTime(model.record)}`

@@ -25,7 +25,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        cacheId: 'circuit-atlantique-v11',
+        cacheId: 'circuit-atlantique-v12',
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,

@@ -8,6 +8,7 @@ export type CarVisual = {
   spins: THREE.Object3D[]
   steers: THREE.Object3D[]
   tail: THREE.MeshStandardMaterial
+  flame: THREE.Mesh
 }
 
 const MODELS = ['sedan-sports', 'taxi', 'suv', 'hatchback-sports']
@@ -67,11 +68,11 @@ function buildVisual(source: THREE.Group): CarVisual {
     mesh.material = new THREE.MeshPhysicalMaterial({
       map,
       color: 0xffffff,
-      metalness: 0.6,
-      roughness: 0.32,
+      metalness: 0.58,
+      roughness: 0.2,
       clearcoat: 1,
       clearcoatRoughness: 0.05,
-      envMapIntensity: 1.15,
+      envMapIntensity: 1.55,
     })
     mesh.castShadow = true
     mesh.receiveShadow = true
@@ -80,6 +81,17 @@ function buildVisual(source: THREE.Group): CarVisual {
     wheel.traverse((obj) => {
       const mesh = obj as THREE.Mesh
       if (mesh.isMesh) {
+        const previous = mesh.material as THREE.MeshStandardMaterial
+        const map = previous?.map ?? null
+        mesh.material = new THREE.MeshPhysicalMaterial({
+          map,
+          color: 0xffffff,
+          metalness: 0.78,
+          roughness: 0.24,
+          clearcoat: 0.55,
+          clearcoatRoughness: 0.12,
+          envMapIntensity: 1.4,
+        })
         mesh.castShadow = true
         mesh.receiveShadow = true
       }
@@ -93,7 +105,22 @@ function buildVisual(source: THREE.Group): CarVisual {
     brake.position.set(-1.9, 0.55, side)
     body.add(brake)
   }
-  return { root, body, spins, steers, tail }
+  const shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(1.15, 16),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }),
+  )
+  shadow.rotation.x = -Math.PI / 2
+  shadow.position.y = 0.03
+  body.add(shadow)
+  const flame = new THREE.Mesh(
+    new THREE.ConeGeometry(0.18, 0.85, 8),
+    new THREE.MeshBasicMaterial({ color: 0xff7a18, transparent: true, opacity: 0.9, depthWrite: false }),
+  )
+  flame.rotation.z = Math.PI / 2
+  flame.position.set(-2.15, 0.42, 0)
+  flame.visible = false
+  body.add(flame)
+  return { root, body, spins, steers, tail, flame }
 }
 
 function collectWheels(scene: THREE.Object3D): THREE.Object3D[] {
